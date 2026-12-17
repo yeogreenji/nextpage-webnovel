@@ -27,6 +27,7 @@ interface ContinueBody {
   ledger?: string[]
   stage?: string
   threads?: string[]
+  ending?: { name?: string; kicker?: string; last?: string } | null
 }
 
 const MAX_BODY_TOKENS = 1600
@@ -138,6 +139,12 @@ function buildPrompt(body: ContinueBody): string {
   }
   const ledger = Array.isArray(body.ledger) ? body.ledger.slice(-60).map((item) => clamp(item, 140)).filter(Boolean) : []
   const threads = Array.isArray(body.threads) ? body.threads.slice(-8).map((item) => clamp(item, 140)).filter(Boolean) : []
+  if (body.ending && clamp(body.ending.name, 60)) {
+    lines.push('')
+    lines.push(`[독자가 닿은 엔딩] ${clamp(body.ending.name, 60)} — ${clamp(body.ending.kicker, 120)}`)
+    if (clamp(body.ending.last, 200)) lines.push(`엔딩의 마지막 장면: ${clamp(body.ending.last, 200)}`)
+    lines.push('이어쓰기는 이 엔딩 뒤의 이야기입니다.')
+  }
   if (ledger.length > 0) {
     lines.push('')
     lines.push('[지금까지의 줄거리 장부 — 여기 적힌 사실과 어긋나게 쓰지 마세요]')
@@ -170,6 +177,7 @@ function buildPrompt(body: ContinueBody): string {
   lines.push('4. 위 인물 목록에 없는 이름을 만들지 마세요. 목록에 없는 사람을 부르거나 대화 상대로 세우지 마세요.')
   lines.push('5. 이번 화에서 고를 갈래 2개를 만듭니다. 서로 다른 결(A=직진·고백·행동, B=유보·관찰·거리두기)이어야 합니다.')
   lines.push('7. 직전 화들과 같은 사건·같은 장면 구도·같은 훅을 되풀이하지 마세요. 이번 화에서 관계나 상황이 한 걸음은 달라져야 합니다.')
+  lines.push('9. 씨앗은 방향을 주는 재료입니다. 씨앗이 엔딩이나 줄거리 장부에 이미 있는 사실과 어긋나면 엔딩과 장부를 우선하고, 씨앗을 그 상황에 맞게 바꿔 쓰세요. 이미 쓴 사건을 처음 일어나는 일처럼 되풀이하지 마세요.')
   lines.push('8. summary 에는 이번 화에서 실제로 일어난 일을 한 문장으로, thread 에는 새로 생긴(또는 아직 남은) 복선을 한 문장으로 적습니다. 복선이 없으면 빈 문자열.')
   lines.push('6. 대사는 큰따옴표(“ ”)로 쓰고, 직선 따옴표(")는 쓰지 마세요. 설명·머리말 없이 JSON만 출력합니다.')
   lines.push('')

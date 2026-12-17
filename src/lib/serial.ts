@@ -9,6 +9,7 @@ import type {
 } from '../types'
 import { withSubjectParticle, withTopicParticle } from './format'
 import { povIdOf } from './cast'
+import { resolveEnding } from './play'
 import { SERIAL_BEATS } from '../data/flows/longform/beats'
 import { SEASON_PLANS, SEASON_TARGET, seasonPosition, seasonStage } from '../data/flows/longform/season-plans'
 
@@ -108,6 +109,8 @@ export interface ContinueBrief {
   threads: string[]
   /** 전체 흐름에서 지금 위치(전개·중반·위기·결말부) */
   stage: string
+  /** 독자가 닿은 엔딩 — 이어쓰기는 이 엔딩 뒤의 이야기입니다 */
+  ending: { name: string; kicker: string; last: string } | null
 }
 
 /** 목표 화수 대비 지금 위치 — 200화 내내 같은 박자로 돌지 않게 합니다. */
@@ -225,6 +228,12 @@ export function buildContinueBrief(input: {
       .filter(Boolean)
       .slice(-8),
     stage: position ? seasonStage(position, blueprint.target) : stageOf(nextNo, blueprint.target),
+    ending: (() => {
+      const reached = session ? resolveEnding(flow, session) : null
+      return reached
+        ? { name: reached.name, kicker: reached.kicker, last: (reached.body[reached.body.length - 1] ?? '').slice(0, 200) }
+        : null
+    })(),
     povName: (novel.characters ?? []).find((character) => character.id === povIdOf(novel))?.name ?? '',
   }
 }
