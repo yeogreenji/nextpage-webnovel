@@ -231,7 +231,9 @@ async function callGemini(body: ContinueBody): Promise<{ chapter: unknown; model
   const model = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite'
   const prompt = buildPrompt(body)
   // 형식이 어긋나면 한 번 더 시도합니다.
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    // 모델이 붐비거나(503·429) 형식이 어긋나면 잠깐 쉬었다가 다시 시도합니다.
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt - 1)))
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
       {

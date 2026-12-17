@@ -164,24 +164,34 @@ async function callGemini(body: ChatBody): Promise<{ reply: string; model: strin
   const model = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite'
   const prompt = buildPrompt(body)
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.9, maxOutputTokens: 512 },
-      }),
-    },
-  )
+  // 모델이 붐비면(503·429) 잠깐 쉬었다가 한 번 더 시도합니다.
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 1200))
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.9, maxOutputTokens: 512 },
+        }),
+      },
+    )
 
-  if (!response.ok) return null
-  const data = (await response.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[]
+      if (!response.ok) {
+        const detail = await response.text().catch(() => '')
+        console.warn(`[chat] gemini ${model} HTTP ${response.status} (시도 ${attempt}): ${detail.slice(0, 200)}`)
+        if (response.status === 400 || response.status === 401 || response.status === 403) return null
+        continue
+      }
+      const data = (await response.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[]
+      }
+      const reply = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim()
+      if (reply) return { reply, model }
   }
-  const reply = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim()
-  return reply ? { reply, model } : null
+  return null
 }
 
 async function callOpenAI(body: ChatBody): Promise<{ reply: string; model: string } | null> {
