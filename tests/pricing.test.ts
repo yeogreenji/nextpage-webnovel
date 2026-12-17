@@ -211,3 +211,21 @@ describe('유료 모델 — 가격 표기', () => {
     assert.equal(pricingSummary(short), '전 회차 무료')
   })
 })
+
+describe('이어쓰기 과금', () => {
+  it('대여권 → 코인 순서로 내고, 같은 화는 두 번 내지 않으며, 모자라면 막는다', async () => {
+    const { paySerial, canPaySerial, emptyWallet } = await import('../src/lib/commerce')
+    const start = { ...emptyWallet(), tickets: 1, coins: 2 }
+    const first = paySerial(start, 'nv-cafe', 7)
+    assert.equal(first.method, 'ticket')
+    assert.equal(first.wallet.tickets, 0)
+    assert.equal(paySerial(first.wallet, 'nv-cafe', 7).method, 'owned')
+    const second = paySerial(first.wallet, 'nv-cafe', 8)
+    assert.equal(second.method, 'coin')
+    assert.equal(second.wallet.coins, 0)
+    assert.equal(canPaySerial(second.wallet), false)
+    assert.equal(paySerial(second.wallet, 'nv-cafe', 9).ok, false)
+    const pass = { ...emptyWallet(), passUntil: new Date(Date.now() + 86400000).toISOString() }
+    assert.equal(paySerial(pass, 'nv-cafe', 9).method, 'pass')
+  })
+})

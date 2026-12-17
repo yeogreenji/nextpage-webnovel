@@ -32,7 +32,7 @@ interface Props {
  * - 쓴 화는 이 기기에 저장되어 새로고침해도 남습니다.
  */
 export function SerialWriter({ novel, flow, session }: Props) {
-  const { notify } = useStore()
+  const { notify, serialAffordable, chargeSerial, hasPass } = useStore()
   const base = flow.scenes.length
   const [state, setState] = useState<SerialState>(() => emptySerial(novel.id, base))
   const [loaded, setLoaded] = useState(false)
@@ -65,9 +65,15 @@ export function SerialWriter({ novel, flow, session }: Props) {
       let current = loadSerial(novel.id) ?? state
       let written = 0
       let stopped = false
+      let unpaid = false
       try {
         for (let index = 0; index < count; index += 1) {
           if (serialTotal(current) >= target) break
+          // 이어쓰기 한 화 = 대여권 1장 또는 2코인(넥스트패스는 무제한). 모자라면 쓰지 않고 멈춥니다.
+          if (!serialAffordable()) {
+            unpaid = true
+            break
+          }
           const nextBrief = buildContinueBrief({ novel, flow, session, state: current })
           const result = await requestSerialChapter(nextBrief)
           // AI가 쓰지 못했으면 틀에 박힌 초안을 소설에 끼워 넣지 않고 멈춥니다.
@@ -93,12 +99,16 @@ export function SerialWriter({ novel, flow, session }: Props) {
             source,
             isLast ? null : { label: autoPick.label, tone: autoPick.tone },
           )
+          // 실제로 한 화가 쓰였을 때만 값을 냅니다.
+          chargeSerial(novel.id, chapter.no)
           current = saveSerial(appendChapter(current, chapter))
           setState(current)
           written += 1
           setProgressNote(`${chapter.no}화를 썼습니다 · ${serialTotal(current)}/${target}화`)
         }
-        if (stopped) {
+        if (unpaid) {
+          setProgressNote('대여권 1장 또는 2코인이 있으면 다음 화를 이어 쓸 수 있어요')
+        } else if (stopped) {
           const message = '지금은 다음 화를 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요'
           setProgressNote(written > 0 ? `${written}화까지 쓰고 멈췄습니다. 잠시 뒤 이어서 써 주세요` : message)
           notify(message)
@@ -111,7 +121,7 @@ export function SerialWriter({ novel, flow, session }: Props) {
         setWriting(false)
       }
     },
-    [flow, novel, notify, session, state, target, writing],
+    [chargeSerial, flow, novel, notify, serialAffordable, session, state, target, writing],
   )
 
   const reset = useCallback(() => {
@@ -264,7 +274,9 @@ export function SerialWriter({ novel, flow, session }: Props) {
             {progressNote ??
               (writing
                 ? '다음 화를 쓰는 중입니다…'
-                : 'AI가 줄거리 설계와 내 선택을 이어받아 다음 화를 씁니다. 쓴 화는 이 기기에 저장됩니다.')}
+                : (hasPass
+                  ? 'AI가 줄거리 설계와 내 선택을 이어받아 다음 화를 씁니다. 넥스트패스 이용 중이라 무제한입니다.'
+                  : 'AI가 줄거리 설계와 내 선택을 이어받아 다음 화를 씁니다. 한 화에 대여권 1장 또는 2코인이 듭니다.'))}
           </p>
         </div>
       )}

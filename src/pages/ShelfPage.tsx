@@ -1,3 +1,5 @@
+import { AccountCard } from '../components/AccountCard'
+import { ACCOUNT_READY } from '../lib/account'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store/StoreProvider'
@@ -95,8 +97,8 @@ export function ShelfPage() {
         <p className="eyebrow">My Shelf</p>
         <h1 className="mt-1 text-[26px] sm:text-[30px] font-extrabold tracking-tight">내 서재</h1>
         <p className="mt-2 max-w-[560px] text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
-          읽던 자리, 찜한 작품, 그리고 아직 보지 못한 엔딩까지. 이 기기에 남은 기록으로 서재를
-          채웁니다.
+          읽던 자리, 찜한 작품, 그리고 아직 보지 못한 엔딩까지.{' '}
+          {ACCOUNT_READY ? '로그인하면 기기를 바꿔도 서재가 이어집니다.' : '이 기기에 남은 기록으로 서재를 채웁니다.'}
         </p>
         <dl className="shelf-stats">
           <div className="shelf-stat">
@@ -119,6 +121,8 @@ export function ShelfPage() {
           </div>
         </dl>
       </section>
+
+      {ACCOUNT_READY && <AccountCard />}
 
       <div className="shelf-tabs mt-5" role="tablist" aria-label="서재 보기">
         {TABS.map((item) => (

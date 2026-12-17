@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { consumeLoginRedirect, currentAccount, pullState, startAutoSync } from './lib/account'
 import pretendardUrl from './assets/fonts/PretendardVariable.woff2?url'
 import notoSerif400Url from './assets/fonts/NotoSerifKR-400.woff2?url'
 import notoSerif700Url from './assets/fonts/NotoSerifKR-700.woff2?url'
@@ -28,8 +29,35 @@ document.head.appendChild(fontStyle)
 const container = document.getElementById('root')
 if (!container) throw new Error('root element not found')
 
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+/**
+ * 화면을 그리기 전에 계정 상태를 맞춥니다.
+ * — 로그인 링크로 돌아왔으면 로그인하고, 계정에 보관된 읽기 기록을 가져옵니다.
+ * — 계정 쪽 기록을 가져오는 데 2초 넘게 걸리면 먼저 그리고, 늦게 도착하면 한 번 새로 그립니다.
+ */
+async function bootstrap() {
+  startAutoSync()
+  try {
+    await consumeLoginRedirect()
+    if (currentAccount()) {
+      const pulling = pullState()
+      const first = await Promise.race([
+        pulling,
+        new Promise<'late'>((resolve) => setTimeout(() => resolve('late'), 2000)),
+      ])
+      if (first === 'late') {
+        void pulling.then((result) => {
+          if (result === 'applied') window.location.reload()
+        })
+      }
+    }
+  } catch {
+    // 계정 연결에 실패해도 이 기기의 기록으로 그대로 읽을 수 있습니다.
+  }
+  createRoot(container as HTMLElement).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}
+
+void bootstrap()

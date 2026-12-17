@@ -4,6 +4,7 @@ import { useStore } from '../store/StoreProvider'
 import { allSessions } from '../lib/play'
 import { Icon } from './Icon'
 import { PricingModal } from './PricingModal'
+import { ACCOUNT_READY } from '../lib/account'
 import type { ThemeName } from '../types'
 
 const NAV = [
@@ -129,7 +130,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <button type="button" onClick={() => openPricing('coin')}>
                 코인 충전
               </button>
-              <Link to="/shelf">내 서재</Link>
+              <Link to="/shelf">{ACCOUNT_READY ? '내 서재 · 로그인' : '내 서재'}</Link>
               <Link to="/about">운영 안내</Link>
             </div>
             <div>

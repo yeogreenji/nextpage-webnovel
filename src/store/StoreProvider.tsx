@@ -26,6 +26,8 @@ import {
   createWallet,
   episodeAccess,
   openEpisode as spendForEpisode,
+  canPaySerial,
+  paySerial,
   startWaiting as markWaiting,
   claimWaiting as claimWaitFree,
   unlockChat as spendForChat,
@@ -102,6 +104,10 @@ interface StoreValue {
   endPass: () => void
   accessOf: (episode: EpisodeLike) => EpisodeAccess
   unlockEpisode: (episode: Episode, method: 'ticket' | 'coin') => boolean
+  /** 이어쓰기 한 화를 낼 수 있는지(패스·대여권·코인) — 모자라면 충전소를 엽니다 */
+  serialAffordable: () => boolean
+  /** 이어쓰기 한 화의 값을 냅니다. 냈으면 true */
+  chargeSerial: (novelId: string, no: number) => boolean
   requestWaitFree: (episode: Episode) => void
   collectWaitFree: (episode: Episode) => boolean
   unlockCharacterChat: (characterId: string, name?: string) => boolean
@@ -422,6 +428,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const accessOf = useCallback((episode: EpisodeLike) => episodeAccess(episode, wallet), [wallet])
 
+  // 여러 화를 이어 쓰는 동안에도 맞는 잔액을 보도록, 저장된 지갑을 매번 다시 읽습니다.
+  const serialAffordable = useCallback(() => {
+    if (canPaySerial(loadWallet())) return true
+    notify('대여권과 코인이 모자라요 — 충전소에서 채울 수 있어요')
+    openPricing('ticket')
+    return false
+  }, [notify, openPricing])
+
+  const chargeSerial = useCallback(
+    (novelId: string, no: number) => {
+      const result = paySerial(loadWallet(), novelId, no)
+      if (!result.ok) return false
+      if (result.method === 'ticket' || result.method === 'coin') commitWallet(result.wallet)
+      return true
+    },
+    [commitWallet],
+  )
+
   const unlockEpisode = useCallback(
     (episode: Episode, method: 'ticket' | 'coin') => {
       const result = spendForEpisode(wallet, episode, method)
@@ -534,6 +558,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     endPass,
     accessOf,
     unlockEpisode,
+    serialAffordable,
+    chargeSerial,
     requestWaitFree,
     collectWaitFree,
     unlockCharacterChat,

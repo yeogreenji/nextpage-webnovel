@@ -373,6 +373,38 @@ export function openEpisode(
   }
 }
 
+/** 이어쓰기 한 화를 지금 낼 수 있는지 — 패스가 있거나, 대여권·코인이 남아 있으면 true. */
+export function canPaySerial(wallet: Wallet, now: number = Date.now()): boolean {
+  return passActive(wallet, now) || preferredMethod(wallet) !== null
+}
+
+/**
+ * 이어쓰기 한 화의 값을 냅니다 — 넥스트패스는 무제한, 아니면 대여권 1장 → 2코인 순서.
+ * 같은 화를 두 번 내지 않도록 `serial:<작품>:<화>` 로 기록합니다. (순수 함수)
+ */
+export function paySerial(
+  wallet: Wallet,
+  novelId: string,
+  no: number,
+  now: number = Date.now(),
+): { ok: boolean; wallet: Wallet; method: 'pass' | 'ticket' | 'coin' | 'owned' | null } {
+  const entry = `serial:${novelId}:${no}`
+  if (wallet.unlocked.includes(entry)) return { ok: true, wallet, method: 'owned' }
+  if (passActive(wallet, now)) return { ok: true, wallet, method: 'pass' }
+  const method = preferredMethod(wallet)
+  if (!method) return { ok: false, wallet, method: null }
+  return {
+    ok: true,
+    method,
+    wallet: {
+      ...wallet,
+      tickets: method === 'ticket' ? wallet.tickets - EPISODE_PRICE.tickets : wallet.tickets,
+      coins: method === 'coin' ? wallet.coins - EPISODE_PRICE.coins : wallet.coins,
+      unlocked: [...wallet.unlocked, entry],
+    },
+  }
+}
+
 /** 기다무 신청 — 지금부터 24시간 뒤 무료. 이미 신청했으면 그대로 둡니다. */
 export function startWaiting(
   wallet: Wallet,
