@@ -64,11 +64,18 @@ export function SerialWriter({ novel, flow, session }: Props) {
       setProgressNote(null)
       let current = loadSerial(novel.id) ?? state
       let written = 0
+      let stopped = false
       try {
         for (let index = 0; index < count; index += 1) {
           if (serialTotal(current) >= target) break
           const nextBrief = buildContinueBrief({ novel, flow, session, state: current })
           const result = await requestSerialChapter(nextBrief)
+          // AI가 쓰지 못했으면 틀에 박힌 초안을 소설에 끼워 넣지 않고 멈춥니다.
+          // (서버 자체가 없는 환경 — 개발·정적 배포 — 에서만 기기 안 초안을 씁니다.)
+          if (!result.draft && result.failure !== 'network') {
+            stopped = true
+            break
+          }
           const draft = result.draft ?? localChapter(nextBrief)
           const source: SerialChapter['source'] = result.draft ? 'ai' : 'local'
           const isLast = index === count - 1 || serialTotal(current) + 1 >= target
@@ -91,7 +98,13 @@ export function SerialWriter({ novel, flow, session }: Props) {
           written += 1
           setProgressNote(`${chapter.no}화를 썼습니다 · ${serialTotal(current)}/${target}화`)
         }
-        notify(written > 0 ? `${written}화를 이어 썼어요 (${serialTotal(current)}/${target}화)` : '이미 목표 화수까지 썼어요')
+        if (stopped) {
+          const message = '지금은 다음 화를 쓰지 못했어요. 잠시 뒤 다시 눌러 주세요'
+          setProgressNote(written > 0 ? `${written}화까지 쓰고 멈췄습니다. 잠시 뒤 이어서 써 주세요` : message)
+          notify(message)
+        } else {
+          notify(written > 0 ? `${written}화를 이어 썼어요 (${serialTotal(current)}/${target}화)` : '이미 목표 화수까지 썼어요')
+        }
       } catch {
         notify('다음 화를 쓰지 못했어요. 잠시 뒤 다시 시도해 주세요')
       } finally {
@@ -117,7 +130,6 @@ export function SerialWriter({ novel, flow, session }: Props) {
     [notify, state],
   )
 
-  const remainingTo = (goal: number) => Math.max(0, goal - total)
 
   return (
     <section id="serial" className="serial-writer">
@@ -242,22 +254,6 @@ export function SerialWriter({ novel, flow, session }: Props) {
             >
               5화 더
             </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={writing || total >= target || remainingTo(Math.min(50, target)) === 0}
-              onClick={() => void write(remainingTo(Math.min(50, target)))}
-            >
-              {Math.min(50, target)}화까지
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={writing || total >= target}
-              onClick={() => void write(remainingTo(target))}
-            >
-              {target}화까지 한 번에
-            </button>
             {state.chapters.length > 0 && (
               <button type="button" className="btn btn-ghost btn-sm" disabled={writing} onClick={reset}>
                 이어쓴 화 지우기
@@ -268,7 +264,7 @@ export function SerialWriter({ novel, flow, session }: Props) {
             {progressNote ??
               (writing
                 ? '다음 화를 쓰는 중입니다…'
-                : 'AI가 연결되면 서버가 쓰고, 연결되지 않으면 기기 안에서 초안을 씁니다. 쓴 화는 이 기기에 저장됩니다.')}
+                : 'AI가 줄거리 설계와 내 선택을 이어받아 다음 화를 씁니다. 쓴 화는 이 기기에 저장됩니다.')}
           </p>
         </div>
       )}

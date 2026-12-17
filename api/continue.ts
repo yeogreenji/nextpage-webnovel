@@ -30,10 +30,10 @@ interface ContinueBody {
   ending?: { name?: string; kicker?: string; last?: string } | null
 }
 
-const MAX_BODY_TOKENS = 1600
+const MAX_BODY_TOKENS = 4096
 
-const LIMIT_PER_WINDOW = 8
-const LIMIT_PER_DAY = 60
+const LIMIT_PER_WINDOW = 12
+const LIMIT_PER_DAY = 120
 
 /* ───────────── 호출 보호 — 같은 사이트에서 온 요청만, IP당 횟수 제한 ─────────────
  * 서버리스 인스턴스 메모리에 세는 1차 방어입니다(인스턴스가 바뀌면 초기화).
@@ -206,12 +206,21 @@ async function callGemini(body: ContinueBody): Promise<{ chapter: unknown; model
       }),
     },
   )
-  if (!response.ok) return null
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    console.warn(`[continue] gemini ${model} HTTP ${response.status}: ${detail.slice(0, 300)}`)
+    return null
+  }
   const data = (await response.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[]
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[]
   }
   const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim()
   const parsed = parseJson(text ?? '')
+  if (!parsed) {
+    console.warn(
+      `[continue] gemini ${model} 응답을 읽지 못함 · finishReason=${data.candidates?.[0]?.finishReason ?? '?'} · 길이=${(text ?? '').length}`,
+    )
+  }
   return parsed ? { chapter: parsed, model } : null
 }
 
@@ -237,7 +246,11 @@ async function callOpenAI(body: ContinueBody): Promise<{ chapter: unknown; model
       ],
     }),
   })
-  if (!response.ok) return null
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    console.warn(`[continue] openai ${model} HTTP ${response.status}: ${detail.slice(0, 300)}`)
+    return null
+  }
   const data = (await response.json()) as { choices?: { message?: { content?: string } }[] }
   const parsed = parseJson(data.choices?.[0]?.message?.content ?? '')
   return parsed ? { chapter: parsed, model } : null
@@ -341,7 +354,8 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
       return
     }
     response.status(200).json({ chapter: null, model: 'offline' })
-  } catch {
+  } catch (error) {
+    console.warn(`[continue] 실패: ${error instanceof Error ? error.message : String(error)}`)
     response.status(200).json({ chapter: null, model: 'offline' })
   }
 }
