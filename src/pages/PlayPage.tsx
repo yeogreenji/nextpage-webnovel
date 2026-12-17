@@ -1,3 +1,4 @@
+import { SERIAL_TARGET } from '../lib/serial'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../store/StoreProvider'
@@ -243,7 +244,7 @@ export function PlayPage() {
             </li>
             <li>
               마지막에 <b>{flow.endings.length}개의 엔딩</b> 중 하나 — 그리고 그 뒤로{' '}
-              <b>{flow.serial?.target ?? 100}화까지</b> 이어 쓸 수 있습니다.
+              <b>{SERIAL_TARGET}화까지</b> 이어 쓸 수 있습니다.
             </li>
           </ul>
           <div className="play-intro-tools">
@@ -532,7 +533,7 @@ export function PlayPage() {
           )}
           <p className="play-finish-note">
             엔딩은 마지막 화에서 고른 갈래가 정합니다. 여기서 끝내지 않고, 내 선택과 대화를 기억해{' '}
-            {flow.serial?.target ?? 100}화까지 계속 이어 쓸 수 있습니다.
+            {SERIAL_TARGET}화까지 계속 이어 쓸 수 있습니다.
           </p>
         </section>
       )}
