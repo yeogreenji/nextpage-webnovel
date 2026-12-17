@@ -197,41 +197,74 @@ function buildPrompt(body: ContinueBody): string {
   return lines.join('\n')
 }
 
+/** Gemini 구조화 출력 — 형식이 어긋난 JSON 이 나오지 않도록 스키마를 함께 보냅니다. */
+const CHAPTER_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    chapter: {
+      type: 'OBJECT',
+      properties: {
+        title: { type: 'STRING' },
+        place: { type: 'STRING' },
+        body: { type: 'ARRAY', items: { type: 'STRING' } },
+        teaser: { type: 'STRING' },
+        summary: { type: 'STRING' },
+        thread: { type: 'STRING' },
+        choices: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: { label: { type: 'STRING' }, hint: { type: 'STRING' } },
+            required: ['label', 'hint'],
+          },
+        },
+      },
+      required: ['title', 'place', 'body', 'teaser', 'summary', 'choices'],
+    },
+  },
+  required: ['chapter'],
+}
+
 async function callGemini(body: ContinueBody): Promise<{ chapter: unknown; model: string } | null> {
   const key = process.env.GEMINI_API_KEY
   if (!key) return null
   const model = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite'
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildPrompt(body) }] }],
-        generationConfig: {
-          temperature: 0.95,
-          maxOutputTokens: MAX_BODY_TOKENS,
-          responseMimeType: 'application/json',
-        },
-      }),
-    },
-  )
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '')
-    console.warn(`[continue] gemini ${model} HTTP ${response.status}: ${detail.slice(0, 300)}`)
-    return null
-  }
-  const data = (await response.json()) as {
-    candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[]
-  }
-  const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim()
-  const parsed = parseJson(text ?? '')
-  if (!parsed) {
+  const prompt = buildPrompt(body)
+  // 형식이 어긋나면 한 번 더 시도합니다.
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: attempt === 1 ? 0.95 : 0.8,
+            maxOutputTokens: MAX_BODY_TOKENS,
+            responseMimeType: 'application/json',
+            responseSchema: CHAPTER_SCHEMA,
+          },
+        }),
+      },
+    )
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '')
+      console.warn(`[continue] gemini ${model} HTTP ${response.status} (시도 ${attempt}): ${detail.slice(0, 300)}`)
+      if (response.status === 400 || response.status === 401 || response.status === 403) return null
+      continue
+    }
+    const data = (await response.json()) as {
+      candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[]
+    }
+    const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim()
+    const parsed = parseJson(text ?? '')
+    if (parsed) return { chapter: parsed, model }
     console.warn(
-      `[continue] gemini ${model} 응답을 읽지 못함 · finishReason=${data.candidates?.[0]?.finishReason ?? '?'} · 길이=${(text ?? '').length}`,
+      `[continue] gemini ${model} 응답을 읽지 못함 (시도 ${attempt}) · finishReason=${data.candidates?.[0]?.finishReason ?? '?'} · 길이=${(text ?? '').length} · 앞부분=${(text ?? '').slice(0, 160)} · 끝부분=${(text ?? '').slice(-80)}`,
     )
   }
-  return parsed ? { chapter: parsed, model } : null
+  return null
 }
 
 async function callOpenAI(body: ContinueBody): Promise<{ chapter: unknown; model: string } | null> {
