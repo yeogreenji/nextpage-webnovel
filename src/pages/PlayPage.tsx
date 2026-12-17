@@ -231,6 +231,8 @@ export function PlayPage() {
           <p className="eyebrow">내가 쓰는 소설</p>
           <h1>{novel.title}</h1>
           <p className="play-intro-tagline">{novel.tagline}</p>
+          <details className="play-intro-how">
+          <summary>읽는 법</summary>
           <ul className="play-intro-rules">
             <li>
               <b>{flow.scenes.length}화</b>
@@ -247,6 +249,7 @@ export function PlayPage() {
               <b>{SERIAL_TARGET}화까지</b> 이어 쓸 수 있습니다.
             </li>
           </ul>
+          </details>
           <div className="play-intro-tools">
             <ReaderToolbar />
           </div>

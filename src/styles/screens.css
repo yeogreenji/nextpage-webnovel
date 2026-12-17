@@ -1702,3 +1702,16 @@ main .card h2 {
     flex: 1 1 auto;
   }
 }
+
+/* 읽는 법: 첫 화면에서는 접어 두고, 장면부터 보이게 */
+.play-intro-how { margin-top: 10px; }
+.play-intro-how > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.7;
+  list-style: none;
+}
+.play-intro-how > summary::-webkit-details-marker { display: none; }
+.play-intro-how > summary::after { content: ' ▾'; }
+.play-intro-how[open] > summary::after { content: ' ▴'; }
