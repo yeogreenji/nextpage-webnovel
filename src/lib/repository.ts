@@ -29,7 +29,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
 }
 
 /** 시드 콘텐츠 버전 — 새 작품·회차를 기존 저장분 위에 얹을 때 씁니다. */
-const SEED_VERSION = 12
+const SEED_VERSION = 13
 
 /**
  * v10 문장 교정 — 이미 이 기기에 저장된 회차에도 반영되도록,
@@ -168,7 +168,15 @@ function mergeSeedContent(): void {
   })
 
   const novelIds = new Set(storedNovels.map((novel) => novel.id))
-  const nextNovels = [...storedNovels, ...seed.novels.filter((novel) => !novelIds.has(novel.id))]
+  // 기본 수록작의 소개 한 줄은 최신 문구로 맞춥니다(사용자가 만든 작품은 그대로 둡니다).
+  const seedTaglines = new Map(seed.novels.map((novel) => [novel.id, novel.tagline]))
+  const nextNovels = [
+    ...storedNovels.map((novel) => {
+      const tagline = seedTaglines.get(novel.id)
+      return tagline && tagline !== novel.tagline ? { ...novel, tagline } : novel
+    }),
+    ...seed.novels.filter((novel) => !novelIds.has(novel.id)),
+  ]
 
   const commentIds = new Set(storedComments.map((comment) => comment.id))
   const nextComments = [
