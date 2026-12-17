@@ -101,6 +101,21 @@ export interface ContinueBrief {
   dominantTone: ChoiceTone
   /** 서술자(독자의 화자) 이름 — 대화 상대로 부르지 않습니다 */
   povName: string
+  /** 줄거리 장부 — 정적 아크와 이어 쓴 화의 한 줄 요약(앞뒤가 어긋나지 않게) */
+  ledger: string[]
+  /** 아직 풀리지 않은 복선 */
+  threads: string[]
+  /** 전체 흐름에서 지금 위치(전개·중반·위기·결말부) */
+  stage: string
+}
+
+/** 목표 화수 대비 지금 위치 — 100화 내내 같은 박자로 돌지 않게 합니다. */
+export function stageOf(nextNo: number, target: number): string {
+  const ratio = target > 0 ? nextNo / target : 0
+  if (ratio < 0.3) return '전개 — 새 갈등을 하나 열되, 큰 비밀은 아직 풀지 않는다'
+  if (ratio < 0.6) return '중반 — 관계가 한 번 뒤집힌다. 앞에서 깔아 둔 복선 하나를 회수한다'
+  if (ratio < 0.85) return '위기 — 가장 큰 갈등이 터진다. 새 인물·새 설정은 더하지 않는다'
+  return `결말부 — 남은 복선을 하나씩 닫고, ${target}화에서 끝나도록 수습한다`
 }
 
 function dominantToneOf(tones: ChoiceTone[]): ChoiceTone {
@@ -186,6 +201,22 @@ export function buildContinueBrief(input: {
       dialogues: dialogues.slice(-8),
     },
     dominantTone: dominantToneOf(pickedLabels.map((pick) => pick.tone)),
+    ledger: [
+      ...flow.scenes.map((scene, index) => {
+        const picked = session?.picks[index]?.label
+        return `${scene.no}화 ${scene.title}${picked ? ` — 고른 갈래: ${picked}` : ''}`
+      }),
+      ...state.chapters.map(
+        (chapter) => `${chapter.no}화 ${chapter.title} — ${chapter.summary || chapter.teaser || chapter.body[0] || ''}`,
+      ),
+    ]
+      .map((line) => line.slice(0, 140))
+      .slice(-60),
+    threads: state.chapters
+      .map((chapter) => chapter.thread ?? '')
+      .filter(Boolean)
+      .slice(-8),
+    stage: stageOf(nextNo, blueprint.target),
     povName: (novel.characters ?? []).find((character) => character.id === povIdOf(novel))?.name ?? '',
   }
 }
@@ -197,6 +228,10 @@ export interface SerialDraft {
   place: string
   body: string[]
   teaser: string
+  /** 이번 화 한 줄 요약 — 다음 화를 쓸 때 줄거리 장부로 들어갑니다 */
+  summary?: string
+  /** 새로 생긴(또는 남은) 복선 한 줄 */
+  thread?: string
   choices: { label: string; hint: string; tone: ChoiceTone }[]
 }
 
@@ -260,6 +295,8 @@ export function normalizeDraft(value: unknown): SerialDraft | null {
     place: place || '이야기 속 어느 하루',
     body: body.slice(0, 10).map((part) => part.trim()),
     teaser,
+    summary: typeof raw.summary === 'string' ? raw.summary.trim().slice(0, 140) : '',
+    thread: typeof raw.thread === 'string' ? raw.thread.trim().slice(0, 140) : '',
     choices:
       choices.length >= 2
         ? choices.map((choice, index) => ({ ...choice, tone: tones[index] ?? 'B' }))
@@ -345,6 +382,7 @@ export function localChapter(brief: ContinueBrief): SerialDraft {
     place,
     body,
     teaser: `${withTopicParticle(name)} ${otherName}에게 말을 걸려는 순간, 이 화가 끝난다.`,
+    summary: beat,
     choices,
   }
 }
@@ -364,6 +402,8 @@ export function chapterFromDraft(
     place: draft.place,
     body: draft.body,
     teaser: draft.teaser,
+    summary: draft.summary || undefined,
+    thread: draft.thread || undefined,
     choices: draft.choices,
     picked,
     basedOn,

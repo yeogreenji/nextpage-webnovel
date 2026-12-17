@@ -20,7 +20,7 @@ export function AboutPage() {
       <h1 className="text-[24px] font-extrabold mt-1 tracking-tight">넥스트페이지 운영 안내</h1>
       <p className="mt-3 text-[13.5px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
         넥스트페이지는 <b>내가 선택하는 대로 소설이 완성되는</b> 인터랙티브 웹소설 플랫폼입니다.
-        대표작 5편은 22화 장편, 모든 작품은 100화까지 이어 쓸 수 있습니다. 화마다 2~3개의 갈래와 세 개의 엔딩이 있고, 고른 문장이 곧 소설이 됩니다. 마지막에는
+        대표작 5편은 22화 장편, 모든 작품은 100화까지 이어 쓸 수 있습니다. 화마다 3~4개의 갈래와 세 개의 엔딩이 있고, 고른 문장이 곧 소설이 됩니다. 마지막에는
         내가 고른 분기와 내가 넣은 대사만으로 이뤄진 한 편의 소설을 읽습니다.
       </p>
 
@@ -28,7 +28,7 @@ export function AboutPage() {
         <h2 className="text-[15px] font-extrabold">내가 선택하는 대로 완성되는 소설</h2>
         <ol className="mt-3 grid gap-2.5 text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
           <li>
-            <b>1.</b> 화가 끝날 때마다 2~3개의 갈래가 열립니다. 대표작 5편은 22화 장편, 나머지도 100화까지 이어 쓸 수 있습니다.
+            <b>1.</b> 화가 끝날 때마다 3~4개의 갈래가 열립니다. 대표작 5편은 22화 장편, 나머지도 100화까지 이어 쓸 수 있습니다.
           </li>
           <li>
             <b>2.</b> 고르는 즉시 그 결과가 본문에 붙고 다음 화가 열립니다. 한 편의 소설이 그렇게
@@ -110,8 +110,8 @@ export function AboutPage() {
           </div>
         </dl>
         <p className="mt-3 text-[11.5px] leading-relaxed" style={{ color: 'var(--ink-mute)' }}>
-          결제는 아직 결제선(PG) 연동 전 데모입니다. 충전·열람 기록은 이 기기의 지갑
-          (<code className="chip">np.wallet.v1</code>)에만 남고 실제 청구는 이뤄지지 않습니다.
+          정식 오픈 전 시범 운영 중이라 결제는 아직 연결되지 않았습니다. 충전 화면은 체험용이며
+          실제 청구는 이뤄지지 않습니다.
           {hasPass ? ` 지금은 ${PASS.name} 이용 중(D-${passDays})입니다.` : ''}
         </p>
       </section>
@@ -119,17 +119,11 @@ export function AboutPage() {
       <section className="card p-5 mt-4">
         <h2 className="text-[15px] font-extrabold">데이터는 어디에 저장되나요</h2>
         <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
-          현재 버전은 서버 없이 동작합니다. 내가 고른 분기, 소설에 넣은 대사, 한 줄 댓글, 읽기 설정,
+          시범 운영 기간에는 내가 고른 분기, 소설에 넣은 대사, 한 줄 댓글, 읽기 설정,
           작가 스튜디오에서 발행한 회차, 코인·대여권 지갑이 모두 <b>이 브라우저(이 기기)</b>에만
           저장됩니다. 캐릭터 톡의
           AI 응답만 배포에 연결된 키로 실시간 생성됩니다. 브라우저 저장소를 지우면 기록도 함께
           사라집니다.
-        </p>
-        <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
-          여러 독자가 같은 집계를 함께 보려면 Supabase 같은 백엔드를 붙이면 됩니다. 저장소 계층을
-          분리해 두었기 때문에 <code className="chip">NovelRepository</code> 구현만 바꾸면 화면 코드는
-          그대로 동작합니다. 자세한 스키마는 저장소의 <code className="chip">docs/BACKEND.md</code>를
-          참고하세요.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
@@ -137,7 +131,7 @@ export function AboutPage() {
             className="btn btn-secondary btn-sm"
             onClick={async () => {
               const ok = window.confirm(
-                '이 기기의 투표·댓글·발행 기록을 모두 지우고 샘플 작품으로 되돌릴까요?',
+                '이 기기의 투표·댓글·읽은 기록을 모두 지우고 처음 상태로 되돌릴까요?',
               )
               if (!ok) return
               await resetAll()
@@ -169,8 +163,7 @@ export function AboutPage() {
         <h2 className="text-[15px] font-extrabold">일러스트 안내</h2>
         <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
           표지·인물 카드·선택지 장면 그림은 모두 AI로 생성한 가상의 이미지입니다. 실존 인물이나 실제
-          작품의 표지를 사용하지 않았고, 그림 파일은{' '}
-          <code className="chip">public/images/</code> 아래에 있습니다.
+          작품의 표지를 사용하지 않았습니다.
         </p>
         <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
           지금 들어 있는 그림은 표지 25종과 키 비주얼 25종, 인물 카드 100인, 장면 그림 126컷입니다.
@@ -183,16 +176,9 @@ export function AboutPage() {
         </p>
       </section>
 
-      <section className="card p-5 mt-4">
-        <h2 className="text-[15px] font-extrabold">만든 방식</h2>
-        <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
-          React 19 · TypeScript · Vite · Tailwind CSS로 만들었고, GitHub Pages에 그대로 배포할 수
-          있습니다. 라우팅은 해시 기반이라 어떤 정적 호스팅에서도 새로고침 문제가 없습니다.
-        </p>
-        <p className="mt-2 text-[12px]" style={{ color: 'var(--ink-mute)' }}>
-          수록된 작품·인물·필명은 모두 가상이며 실제 인물과 무관합니다. © 넥스트페이지 · MIT License
-        </p>
-      </section>
+      <p className="mt-5 text-[12px]" style={{ color: 'var(--ink-mute)' }}>
+        수록된 작품·인물·필명은 모두 가상이며 실제 인물과 무관합니다. © 넥스트페이지. 무단 복제·배포를 금합니다.
+      </p>
     </div>
   )
 }

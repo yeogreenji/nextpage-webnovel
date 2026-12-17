@@ -244,7 +244,7 @@ export interface SerialBlueprint {
 /** 한 작품의 인터랙티브 흐름 */
 export interface StoryFlow {
   novelId: string
-  /** 예: '24화 · 4부 · 화마다 2~3개의 갈래 · 세 개의 엔딩' */
+  /** 예: '24화 · 4부 · 화마다 3~4개의 갈래 · 세 개의 엔딩' */
   structure: string
   scenes: PlayScene[]
   endings: PlayEnding[]
@@ -286,6 +286,10 @@ export interface SerialChapter {
   body: string[]
   /** 다음 화 예고 한 줄 */
   teaser: string
+  /** 이 화 한 줄 요약 — 줄거리 장부 */
+  summary?: string
+  /** 이 화에서 생긴(또는 남은) 복선 한 줄 */
+  thread?: string
   /** 이 화에서 고를 갈래 (2개) */
   choices: { label: string; hint: string; tone: ChoiceTone }[]
   /** 이 화에서 고른 갈래 (아직 안 골랐으면 null) */

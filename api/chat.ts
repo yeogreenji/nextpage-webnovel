@@ -31,6 +31,67 @@ interface ChatBody {
 const MAX_MESSAGE = 1200
 const MAX_HISTORY = 8
 
+const LIMIT_PER_WINDOW = 20
+const LIMIT_PER_DAY = 150
+
+/* ───────────── 호출 보호 — 같은 사이트에서 온 요청만, IP당 횟수 제한 ─────────────
+ * 서버리스 인스턴스 메모리에 세는 1차 방어입니다(인스턴스가 바뀌면 초기화).
+ * 로그인·서버 DB를 붙이면 계정 단위 제한으로 바꿉니다.
+ */
+type Headers = Record<string, string | string[] | undefined>
+const WINDOW_MS = 10 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+const MAX_BODY_BYTES = 24 * 1024
+const hits = new Map<string, { windowStart: number; count: number; dayStart: number; dayCount: number }>()
+
+function headerOf(headers: Headers | undefined, name: string): string {
+  const value = headers?.[name]
+  return Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return ''
+  }
+}
+
+/** 같은 사이트(또는 ALLOWED_ORIGINS 에 적힌 주소)에서 온 요청인지 봅니다. */
+function allowedOrigin(headers: Headers | undefined): string | null {
+  const origin = headerOf(headers, 'origin')
+  const source = origin || headerOf(headers, 'referer')
+  const sourceHost = hostOf(source)
+  if (!sourceHost) return null
+  const host = headerOf(headers, 'x-forwarded-host') || headerOf(headers, 'host')
+  const extra = (process.env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((item) => hostOf(item.trim()) || item.trim())
+    .filter(Boolean)
+  if (sourceHost === host || extra.includes(sourceHost)) return origin || `https://${sourceHost}`
+  return null
+}
+
+function overLimit(headers: Headers | undefined, now: number = Date.now()): boolean {
+  const ip = headerOf(headers, 'x-forwarded-for').split(',')[0].trim() || 'unknown'
+  const entry = hits.get(ip) ?? { windowStart: now, count: 0, dayStart: now, dayCount: 0 }
+  if (now - entry.windowStart > WINDOW_MS) {
+    entry.windowStart = now
+    entry.count = 0
+  }
+  if (now - entry.dayStart > DAY_MS) {
+    entry.dayStart = now
+    entry.dayCount = 0
+  }
+  entry.count += 1
+  entry.dayCount += 1
+  hits.set(ip, entry)
+  if (hits.size > 5000) {
+    for (const [key, value] of hits) if (now - value.dayStart > DAY_MS) hits.delete(key)
+  }
+  return entry.count > LIMIT_PER_WINDOW || entry.dayCount > LIMIT_PER_DAY
+}
+
 function clamp(value: unknown, length: number): string {
   return typeof value === 'string' ? value.slice(0, length) : ''
 }
@@ -178,7 +239,12 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
     setHeader: (name: string, value: string) => void
   }
 
-  response.setHeader('Access-Control-Allow-Origin', '*')
+  const headers = (req as { headers?: Headers }).headers
+  const origin = allowedOrigin(headers)
+  if (origin) {
+    response.setHeader('Access-Control-Allow-Origin', origin)
+    response.setHeader('Vary', 'Origin')
+  }
   response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
 
@@ -188,6 +254,14 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
   }
   if (request.method !== 'POST') {
     response.status(405).json({ error: 'POST 요청만 지원합니다' })
+    return
+  }
+  if (!origin) {
+    response.status(403).json({ error: '이 사이트 안에서만 쓸 수 있습니다' })
+    return
+  }
+  if (overLimit(headers)) {
+    response.status(429).json({ error: '요청이 많습니다. 잠시 뒤 다시 시도해 주세요' })
     return
   }
 
@@ -200,8 +274,15 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
         resolve(body)
         return
       }
+      let size = 0
       stream.call(req, 'data', (chunk?: Buffer) => {
-        if (chunk) chunks.push(chunk)
+        if (!chunk) return
+        size += chunk.length
+        if (size > MAX_BODY_BYTES) {
+          reject(new Error('too large'))
+          return
+        }
+        chunks.push(chunk)
       })
       stream.call(req, 'end', () => {
         try {

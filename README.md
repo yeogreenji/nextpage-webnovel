@@ -539,7 +539,7 @@ docs/
 
 ## 8. 라이선스 · 고지
 
-- 코드: [MIT License](LICENSE)
+- 코드·원고·일러스트: 저작권자 소유, 무단 복제·배포·2차 이용 금지([LICENSE](LICENSE))
 - 수록된 작품·인물·필명은 모두 **가상**이며 실제 인물·단체와 무관합니다.
 - 표지·인물·장면 일러스트는 AI로 생성한 가상의 이미지입니다.
 - 폰트: Pretendard(SIL Open Font License 1.1) · Noto Serif KR(SIL OFL 1.1) ·

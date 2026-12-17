@@ -384,7 +384,7 @@ export function HomePage() {
             <p className="eyebrow">All titles</p>
             <h2 className="section-title">연재 중인 작품</h2>
             <p className="section-sub">
-              대표작 5편은 22화 장편 아크로, 나머지 작품도 6화 뒤 100화까지 이어 쓸 수 있습니다. 모든 화에 2~3개의 갈래와 세 개의 엔딩.
+              대표작 5편은 22화 장편 아크로, 나머지 작품도 6화 뒤 100화까지 이어 쓸 수 있습니다. 모든 화에 3~4개의 갈래와 세 개의 엔딩.
             </p>
           </div>
           <Link to="/library" className="section-more">
@@ -502,7 +502,7 @@ export function HomePage() {
           {[
             {
               step: '01',
-              title: '화마다 2~3개의 문장을 고른다',
+              title: '화마다 3~4개의 문장을 고른다',
               body: '대표작은 22화 장편. 고른 즉시 그 결과가 본문에 붙고, 그 문장이 다음 화로 이어집니다.',
             },
             {

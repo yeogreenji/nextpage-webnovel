@@ -10,7 +10,6 @@ const NAV = [
   { to: '/', label: '홈', end: true },
   { to: '/library', label: '작품', end: false },
   { to: '/shelf', label: '서재', end: false },
-  { to: '/studio', label: '스튜디오', end: false },
   { to: '/about', label: '소개', end: false },
 ]
 
@@ -142,15 +141,15 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <p className="footer-legal">
-            넥스트페이지 · 선택형 웹소설 · React · TypeScript · Vite · Tailwind CSS로 만들었습니다.
-            내가 고른 분기·대사·댓글은 이 기기에만 저장됩니다.
+            © 넥스트페이지 · 선택형 웹소설. 수록 작품과 일러스트의 무단 복제·배포를 금합니다.
+            정식 오픈 전 시범 운영 중이며, 지금은 읽은 기록이 이 기기에 저장됩니다.
           </p>
         </div>
       </footer>
 
       {/* 모바일 하단 내비게이션 */}
       <nav className="mobile-nav md:hidden" data-hidden={readingMode}>
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-4">
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className="mobile-nav-link">
               {({ isActive }) => (

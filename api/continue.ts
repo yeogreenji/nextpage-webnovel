@@ -24,9 +24,73 @@ interface ContinueBody {
   recent?: { no?: number; title?: string; tail?: string; picked?: string | null }[]
   memory?: { picks?: string[]; dialogues?: string[] }
   dominantTone?: string
+  ledger?: string[]
+  stage?: string
+  threads?: string[]
 }
 
 const MAX_BODY_TOKENS = 1600
+
+const LIMIT_PER_WINDOW = 8
+const LIMIT_PER_DAY = 60
+
+/* ───────────── 호출 보호 — 같은 사이트에서 온 요청만, IP당 횟수 제한 ─────────────
+ * 서버리스 인스턴스 메모리에 세는 1차 방어입니다(인스턴스가 바뀌면 초기화).
+ * 로그인·서버 DB를 붙이면 계정 단위 제한으로 바꿉니다.
+ */
+type Headers = Record<string, string | string[] | undefined>
+const WINDOW_MS = 10 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+const MAX_BODY_BYTES = 24 * 1024
+const hits = new Map<string, { windowStart: number; count: number; dayStart: number; dayCount: number }>()
+
+function headerOf(headers: Headers | undefined, name: string): string {
+  const value = headers?.[name]
+  return Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return ''
+  }
+}
+
+/** 같은 사이트(또는 ALLOWED_ORIGINS 에 적힌 주소)에서 온 요청인지 봅니다. */
+function allowedOrigin(headers: Headers | undefined): string | null {
+  const origin = headerOf(headers, 'origin')
+  const source = origin || headerOf(headers, 'referer')
+  const sourceHost = hostOf(source)
+  if (!sourceHost) return null
+  const host = headerOf(headers, 'x-forwarded-host') || headerOf(headers, 'host')
+  const extra = (process.env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((item) => hostOf(item.trim()) || item.trim())
+    .filter(Boolean)
+  if (sourceHost === host || extra.includes(sourceHost)) return origin || `https://${sourceHost}`
+  return null
+}
+
+function overLimit(headers: Headers | undefined, now: number = Date.now()): boolean {
+  const ip = headerOf(headers, 'x-forwarded-for').split(',')[0].trim() || 'unknown'
+  const entry = hits.get(ip) ?? { windowStart: now, count: 0, dayStart: now, dayCount: 0 }
+  if (now - entry.windowStart > WINDOW_MS) {
+    entry.windowStart = now
+    entry.count = 0
+  }
+  if (now - entry.dayStart > DAY_MS) {
+    entry.dayStart = now
+    entry.dayCount = 0
+  }
+  entry.count += 1
+  entry.dayCount += 1
+  hits.set(ip, entry)
+  if (hits.size > 5000) {
+    for (const [key, value] of hits) if (now - value.dayStart > DAY_MS) hits.delete(key)
+  }
+  return entry.count > LIMIT_PER_WINDOW || entry.dayCount > LIMIT_PER_DAY
+}
 
 function clamp(value: unknown, length: number): string {
   return typeof value === 'string' ? value.slice(0, length) : ''
@@ -72,6 +136,18 @@ function buildPrompt(body: ContinueBody): string {
       if (chapter.picked) lines.push(`  독자가 고른 갈래: ${clamp(chapter.picked, 120)}`)
     })
   }
+  const ledger = Array.isArray(body.ledger) ? body.ledger.slice(-60).map((item) => clamp(item, 140)).filter(Boolean) : []
+  const threads = Array.isArray(body.threads) ? body.threads.slice(-8).map((item) => clamp(item, 140)).filter(Boolean) : []
+  if (ledger.length > 0) {
+    lines.push('')
+    lines.push('[지금까지의 줄거리 장부 — 여기 적힌 사실과 어긋나게 쓰지 마세요]')
+    ledger.forEach((item) => lines.push(`- ${item}`))
+  }
+  if (threads.length > 0) {
+    lines.push('')
+    lines.push('[아직 풀리지 않은 복선 — 잊지 말고, 때가 되면 회수하세요]')
+    threads.forEach((item) => lines.push(`- ${item}`))
+  }
   if (picks.length > 0) {
     lines.push('')
     lines.push('[독자가 지금까지 고른 갈래 — 성격과 관계에 반영]')
@@ -85,6 +161,7 @@ function buildPrompt(body: ContinueBody): string {
   lines.push('')
   lines.push(`[이번 화의 씨앗] ${clamp(body.beat, 200) || '새 사건 하나가 관계를 흔든다'}`)
   lines.push(`[독자가 지금까지 끌어온 결] ${clamp(body.dominantTone, 4) || 'A'}`)
+  if (clamp(body.stage, 200)) lines.push(`[전체 흐름에서 지금 위치] ${clamp(body.stage, 200)}`)
   lines.push('')
   lines.push('[규칙]')
   lines.push('1. 4~6문단, 700~1100자. 문단은 빈 줄로 나누고, 각 문단은 완결된 문장으로 씁니다.')
@@ -92,10 +169,12 @@ function buildPrompt(body: ContinueBody): string {
   lines.push('3. 마지막 문단은 다음 화가 궁금해지는 훅(절단신공)으로 끝냅니다.')
   lines.push('4. 위 인물 목록에 없는 이름을 만들지 마세요. 목록에 없는 사람을 부르거나 대화 상대로 세우지 마세요.')
   lines.push('5. 이번 화에서 고를 갈래 2개를 만듭니다. 서로 다른 결(A=직진·고백·행동, B=유보·관찰·거리두기)이어야 합니다.')
+  lines.push('7. 직전 화들과 같은 사건·같은 장면 구도·같은 훅을 되풀이하지 마세요. 이번 화에서 관계나 상황이 한 걸음은 달라져야 합니다.')
+  lines.push('8. summary 에는 이번 화에서 실제로 일어난 일을 한 문장으로, thread 에는 새로 생긴(또는 아직 남은) 복선을 한 문장으로 적습니다. 복선이 없으면 빈 문자열.')
   lines.push('6. 대사는 큰따옴표(“ ”)로 쓰고, 직선 따옴표(")는 쓰지 마세요. 설명·머리말 없이 JSON만 출력합니다.')
   lines.push('')
   lines.push('출력 형식(JSON):')
-  lines.push('{"chapter":{"title":"한 줄 제목","place":"요일·시간 · 장소","body":["문단1","문단2"],"teaser":"다음 화 예고 한 줄","choices":[{"label":"갈래 A 문장","hint":"한 줄"},{"label":"갈래 B 문장","hint":"한 줄"}]}}')
+  lines.push('{"chapter":{"title":"한 줄 제목","place":"요일·시간 · 장소","body":["문단1","문단2"],"teaser":"다음 화 예고 한 줄","summary":"이번 화 요약 한 문장","thread":"남은 복선 한 문장","choices":[{"label":"갈래 A 문장","hint":"한 줄"},{"label":"갈래 B 문장","hint":"한 줄"}]}}')
 
   return lines.join('\n')
 }
@@ -124,7 +203,7 @@ async function callGemini(body: ContinueBody): Promise<{ chapter: unknown; model
     candidates?: { content?: { parts?: { text?: string }[] } }[]
   }
   const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim()
-  const parsed = parseJson(text)
+  const parsed = parseJson(text ?? '')
   return parsed ? { chapter: parsed, model } : null
 }
 
@@ -182,7 +261,12 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
     setHeader: (name: string, value: string) => void
   }
 
-  response.setHeader('Access-Control-Allow-Origin', '*')
+  const headers = (req as { headers?: Headers }).headers
+  const origin = allowedOrigin(headers)
+  if (origin) {
+    response.setHeader('Access-Control-Allow-Origin', origin)
+    response.setHeader('Vary', 'Origin')
+  }
   response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
 
@@ -192,6 +276,14 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
   }
   if (request.method !== 'POST') {
     response.status(405).json({ error: 'POST 요청만 지원합니다' })
+    return
+  }
+  if (!origin) {
+    response.status(403).json({ error: '이 사이트 안에서만 쓸 수 있습니다' })
+    return
+  }
+  if (overLimit(headers)) {
+    response.status(429).json({ error: '요청이 많습니다. 잠시 뒤 다시 시도해 주세요' })
     return
   }
 
@@ -204,8 +296,15 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
         resolve(body)
         return
       }
+      let size = 0
       stream.call(req, 'data', (chunk?: Buffer) => {
-        if (chunk) chunks.push(chunk)
+        if (!chunk) return
+        size += chunk.length
+        if (size > MAX_BODY_BYTES) {
+          reject(new Error('too large'))
+          return
+        }
+        chunks.push(chunk)
       })
       stream.call(req, 'end', () => {
         try {
