@@ -109,6 +109,10 @@ export interface ContinueBrief {
   threads: string[]
   /** 전체 흐름에서 지금 위치(전개·중반·위기·결말부) */
   stage: string
+  /** 본편의 서술 시점 — first = 1인칭 ‘나’, third = 주인공 이름으로 서술 */
+  narration: 'first' | 'third'
+  /** 본편 문체 견본 — 마지막 화의 앞 두 문단 */
+  sample: string
   /** 독자가 닿은 엔딩 — 이어쓰기는 이 엔딩 뒤의 이야기입니다 */
   ending: { name: string; kicker: string; last: string } | null
 }
@@ -120,6 +124,17 @@ export function stageOf(nextNo: number, target: number): string {
   if (ratio < 0.6) return '중반 — 관계가 한 번 뒤집힌다. 앞에서 깔아 둔 복선 하나를 회수한다'
   if (ratio < 0.85) return '위기 — 가장 큰 갈등이 터진다. 새 인물·새 설정은 더하지 않는다'
   return `결말부 — 남은 복선을 하나씩 닫고, ${target}화에서 끝나도록 수습한다`
+}
+
+/** 본편이 1인칭(‘나는’)으로 쓰였는지 봅니다 — 이어쓰기가 시점을 바꾸지 않게. */
+export function narrationOf(flow: StoryFlow): 'first' | 'third' {
+  const text = flow.scenes
+    .slice(0, 6)
+    .flatMap((scene) => scene.body)
+    .join(' ')
+    .replace(/“[^”]*”/g, ' ')
+  const first = (text.match(/(^|[\s.,])(나는|내가|나를|나의|내 )/g) ?? []).length
+  return first >= 2 ? 'first' : 'third'
 }
 
 function dominantToneOf(tones: ChoiceTone[]): ChoiceTone {
@@ -228,6 +243,8 @@ export function buildContinueBrief(input: {
       .filter(Boolean)
       .slice(-8),
     stage: position ? seasonStage(position, blueprint.target) : stageOf(nextNo, blueprint.target),
+    narration: narrationOf(flow),
+    sample: (flow.scenes[flow.scenes.length - 1]?.body ?? []).slice(0, 2).join(' ').slice(0, 320),
     ending: (() => {
       const reached = session ? resolveEnding(flow, session) : null
       return reached

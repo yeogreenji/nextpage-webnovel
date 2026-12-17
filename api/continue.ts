@@ -28,6 +28,9 @@ interface ContinueBody {
   stage?: string
   threads?: string[]
   ending?: { name?: string; kicker?: string; last?: string } | null
+  narration?: string
+  sample?: string
+  povName?: string
 }
 
 const MAX_BODY_TOKENS = 4096
@@ -169,9 +172,16 @@ function buildPrompt(body: ContinueBody): string {
   lines.push(`[이번 화의 씨앗] ${clamp(body.beat, 200) || '새 사건 하나가 관계를 흔든다'}`)
   lines.push(`[독자가 지금까지 끌어온 결] ${clamp(body.dominantTone, 4) || 'A'}`)
   if (clamp(body.stage, 420)) lines.push(`[전체 흐름에서 지금 위치] ${clamp(body.stage, 420)}`)
+  const pov = clamp(body.povName, 40)
+  lines.push(
+    body.narration === 'first'
+      ? `[서술 시점] 1인칭 ‘나’${pov ? `(= ${pov})` : ''}. 본편과 같이 ‘나는 …’으로 쓰고, 주인공을 이름으로 부르는 3인칭 서술로 바꾸지 마세요.`
+      : `[서술 시점] 3인칭${pov ? ` — 주인공 ${pov}의 이름으로 서술` : ''}. 본편과 같은 시점을 지키고 ‘나는 …’ 서술로 바꾸지 마세요.`,
+  )
+  if (clamp(body.sample, 320)) lines.push(`[본편 문체 견본 — 문장 길이와 말투를 맞추세요] ${clamp(body.sample, 320)}`)
   lines.push('')
   lines.push('[규칙]')
-  lines.push('1. 4~6문단, 700~1100자. 문단은 빈 줄로 나누고, 각 문단은 완결된 문장으로 씁니다.')
+  lines.push('1. 5~7문단, 반드시 700자 이상 1100자 이하. 한두 줄짜리 문단만 늘어놓지 말고, 장면 묘사와 대사를 섞어 문단마다 3문장 이상 씁니다.')
   lines.push('2. 첫 문단은 직전 화의 마지막 문장을 이어받아 시작합니다. 인물·장소·시간이 갑자기 바뀌지 않게 하세요.')
   lines.push('3. 마지막 문단은 다음 화가 궁금해지는 훅(절단신공)으로 끝냅니다.')
   lines.push('4. 위 인물 목록에 없는 이름을 만들지 마세요. 목록에 없는 사람을 부르거나 대화 상대로 세우지 마세요.')
