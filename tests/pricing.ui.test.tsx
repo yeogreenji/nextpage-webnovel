@@ -107,7 +107,7 @@ describe('화면 — 머리말 지갑과 충전소', () => {
 
     const pill = document.querySelector('.wallet-pill') as HTMLButtonElement
     assert.ok(pill, '지갑 버튼')
-    assert.match(pill.getAttribute('aria-label') ?? '', /보유 코인 30, 대여권 2장/)
+    assert.match(pill.getAttribute('aria-label') ?? '', /보유 코인 4, 대여권 2장/)
 
     fireEvent.click(pill)
     await waitFor(() => assert.ok(document.querySelector('.store-modal')), '충전소 열림')
@@ -125,8 +125,8 @@ describe('화면 — 머리말 지갑과 충전소', () => {
     await settle()
 
     const wallet = loadWallet()
-    assert.equal(wallet.coins, 30 + 55, '50코인 + 5 보너스')
-    assert.ok((document.querySelector('.store-balance')?.textContent ?? '').includes('85'))
+    assert.equal(wallet.coins, 4 + 55, '50코인 + 5 보너스')
+    assert.ok((document.querySelector('.store-balance')?.textContent ?? '').includes('59'))
 
     // 패스 탭에는 무료 체험 스위치가 있고, 켜면 체험이 시작된다
     const passTab = Array.from(document.querySelectorAll('[role="tab"]')).find((node) =>

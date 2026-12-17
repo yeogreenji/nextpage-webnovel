@@ -36,7 +36,7 @@ export const officeArc: LongformArc = {
   scenes: [...officeScenesA, ...officeScenesB],
   endings: officeEndings,
   serial: {
-    target: 100,
+    target: 200,
     premise: [
       '마케팅팀 대리 하윤과 신임 팀장 서준의 오피스 로맨스. 회사는 강남 12층, 두 사람은 같은 층 다른 팀.',
       '하윤은 보고서의 각주까지 책임지는 3년 차. 서준은 사람을 승진시키는 일을 무서워하는 팀장. 유나는 콘텐츠전략팀 팀장이자 같은 해 입사 동기. 민재는 네 살 연하 인턴.',

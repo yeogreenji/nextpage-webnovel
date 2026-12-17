@@ -10,16 +10,17 @@ import type {
 import { withSubjectParticle, withTopicParticle } from './format'
 import { povIdOf } from './cast'
 import { SERIAL_BEATS } from '../data/flows/longform/beats'
+import { SEASON_PLANS, SEASON_TARGET, seasonPosition, seasonStage } from '../data/flows/longform/season-plans'
 
 /**
- * 장편 이어쓰기 — 정적 아크가 끝난 뒤에도 25화 → 50화 → 100화까지 계속 집필합니다.
+ * 장편 이어쓰기 — 정적 아크가 끝난 뒤에도 25화 → 50화 → 200화까지 계속 집필합니다.
  * — 내 선택과 캐릭터 톡에서 소설에 넣은 대사를 누적 기억해 다음 화를 씁니다.
  * — Vercel 배포: /api/continue (Gemini) / 정적·오프라인: 기기 안 집필.
  * — 저장 키를 v2로 새로 잡아 구버전 캐시와 섞이지 않게 했습니다.
  */
 const STORE_KEY = 'np.serial.v2'
 
-export const SERIAL_TARGET = 100
+export const SERIAL_TARGET = SEASON_TARGET
 
 type SerialMap = Record<string, SerialState>
 
@@ -109,7 +110,7 @@ export interface ContinueBrief {
   stage: string
 }
 
-/** 목표 화수 대비 지금 위치 — 100화 내내 같은 박자로 돌지 않게 합니다. */
+/** 목표 화수 대비 지금 위치 — 200화 내내 같은 박자로 돌지 않게 합니다. */
 export function stageOf(nextNo: number, target: number): string {
   const ratio = target > 0 ? nextNo / target : 0
   if (ratio < 0.3) return '전개 — 새 갈등을 하나 열되, 큰 비밀은 아직 풀지 않는다'
@@ -134,7 +135,8 @@ export function blueprintFor(flow: StoryFlow, novel: Novel) {
     ...flow.scenes.slice(0, 6).map((scene) => `${scene.title} 뒤에 남은 일`),
     '아직 말하지 않은 사정이 하나 드러난다',
   ]
-  const target = flow.serial?.target ?? SERIAL_TARGET
+  // 200화 설계가 있는 작품은 그 목표를 따릅니다.
+  const target = SEASON_PLANS[novel.id] ? SEASON_TARGET : (flow.serial?.target ?? SERIAL_TARGET)
   return { premise, beats, target }
 }
 
@@ -148,7 +150,13 @@ export function buildContinueBrief(input: {
   const blueprint = blueprintFor(flow, novel)
   const nextNo = nextSerialNo(state)
   const beats = blueprint.beats
-  const beat = beats.length > 0 ? beats[(nextNo - state.baseChapters - 1) % beats.length] : '다음 화'
+  // 200화 설계가 있으면 지금 부·씨앗을 따르고, 없으면 예전처럼 씨앗을 돌려 씁니다.
+  const position = seasonPosition(novel.id, state.baseChapters, nextNo, blueprint.target)
+  const beat = position
+    ? position.beat
+    : beats.length > 0
+      ? beats[(nextNo - state.baseChapters - 1) % beats.length]
+      : '다음 화'
 
   const pickedLabels: { label: string; tone: ChoiceTone }[] = [
     ...(session?.picks ?? []).map((pick) => ({ label: pick.label, tone: pick.tone })),
@@ -216,7 +224,7 @@ export function buildContinueBrief(input: {
       .map((chapter) => chapter.thread ?? '')
       .filter(Boolean)
       .slice(-8),
-    stage: stageOf(nextNo, blueprint.target),
+    stage: position ? seasonStage(position, blueprint.target) : stageOf(nextNo, blueprint.target),
     povName: (novel.characters ?? []).find((character) => character.id === povIdOf(novel))?.name ?? '',
   }
 }

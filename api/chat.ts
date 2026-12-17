@@ -15,7 +15,7 @@
  * 모델 우선순위:
  *   1. GEMINI_API_KEY  → gemini-3.5-flash-lite  (기본, GEMINI_MODEL 로 교체 가능)
  *   2. OPENAI_API_KEY  → gpt-4o-mini 계열 (OPENAI_MODEL 로 교체 가능)
- * 키가 없으면 캐릭터 말투를 유지하는 상황 응답으로 답장합니다(폴백).
+ * 키가 없거나 AI 호출이 실패하면 빈 답을 돌려주고, 화면이 장면에 맞는 기기 안 응답으로 대신합니다.
  * GitHub Pages(정적 배포)에서는 이 함수가 없어도 화면이 동작합니다.
  */
 
@@ -216,22 +216,6 @@ async function callOpenAI(body: ChatBody): Promise<{ reply: string; model: strin
   return reply ? { reply, model } : null
 }
 
-/** AI 키가 없을 때 쓰는 폴백 — 캐릭터 말투를 유지하는 상황 응답 */
-function fallbackReply(body: ChatBody): string {
-  const name = clamp(body.character?.name, 40) || '캐릭터'
-  const quote = clamp(body.character?.quote, 160)
-  const message = clamp(body.message, MAX_MESSAGE)
-  const current = body.episodeContext?.current
-  const ep = current?.no ? `${current.no}화` : '이 장면'
-
-  const question = message.includes('?') || message.endsWith('까') || message.endsWith('니')
-  const firstLine = question
-    ? `"${message.replace(/\?+$/, '')}… 그 질문은, ${ep}의 내가 더 잘 알겠죠."`
-    : `그 이야기, ${ep}에서 이어지는 것 같군요.`
-
-  return [firstLine, quote].filter(Boolean).join('\n\n')
-}
-
 export default async function handler(req: unknown, res: unknown): Promise<void> {
   const request = req as { method?: string }
   const response = res as {
@@ -312,8 +296,8 @@ export default async function handler(req: unknown, res: unknown): Promise<void>
       return
     }
 
-    response.status(200).json({ reply: fallbackReply(body), model: 'offline' })
+    response.status(200).json({ reply: '', model: 'offline' })
   } catch {
-    response.status(200).json({ reply: fallbackReply(body), model: 'offline' })
+    response.status(200).json({ reply: '', model: 'offline' })
   }
 }

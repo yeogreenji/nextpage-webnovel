@@ -36,7 +36,7 @@ export const ceoArc: LongformArc = {
   scenes: [...ceoScenesA, ...ceoScenesB],
   endings: ceoEndings,
   serial: {
-    target: 100,
+    target: 200,
     premise: [
       '백산그룹 법무팀 변호사 노유진과 대표 백재이. 6개월 계약 결혼으로 시작해, 계약이 끝난 뒤에도 이어지는 관계.',
       '차현우는 비서실장, 윤서아는 재이의 전 약혼녀이자 갤러리 대표. 제7조 — 계약에 없는 감정은 계약 종료 후에 당사자가 직접 정한다.',

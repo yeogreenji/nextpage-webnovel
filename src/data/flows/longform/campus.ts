@@ -36,7 +36,7 @@ export const campusArc: LongformArc = {
   scenes: [...campusScenesA, ...campusScenesB],
   endings: campusEndings,
   serial: {
-    target: 100,
+    target: 200,
     premise: [
       '중앙도서관 3층 창가, 문예창작과 강당. 차유림은 필기하는 2학년, 정한결은 4학년, 배수아는 같은 과 절친, 문지호는 지도교수.',
       '노트 맨 뒤 137쪽 — 좋아하는 사람의 이름을 쓰는 자리. 인용과 표기, 그리고 회수에 관한 두 사람의 규칙.',

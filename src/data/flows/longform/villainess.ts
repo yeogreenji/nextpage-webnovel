@@ -36,7 +36,7 @@ export const villainessArc: LongformArc = {
   scenes: [...villainessScenesA, ...villainessScenesB],
   endings: villainessEndings,
   serial: {
-    target: 100,
+    target: 200,
     premise: [
       '아르덴 제국 황궁. 처형당한 악녀 리아나가 3년 전으로 회귀해 황궁 서기, 그리고 기록관으로 살아남는다.',
       '카이엔은 황태자에서 황제로. 마리는 리아나의 시녀. 리안은 리아나의 이복오빠이자 전 재무대신.',

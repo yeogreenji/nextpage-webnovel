@@ -36,7 +36,7 @@ export const secretaryArc: LongformArc = {
   scenes: [...secretaryScenesA, ...secretaryScenesB],
   endings: secretaryEndings,
   serial: {
-    target: 100,
+    target: 200,
     premise: [
       '한성그룹 비서실 8년 차 윤서아와 신임 대표 강이든. 27층 대표실과 12층 비서실, 29층 회장실.',
       '윤서아는 기록을 남기는 사람. 강이든은 사람을 지키려는 대표. 박정후는 비서실장이자 서아의 첫 상사. 오하린은 같은 시기 입사한 인사전략팀 과장.',

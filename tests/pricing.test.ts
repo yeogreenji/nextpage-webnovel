@@ -183,10 +183,10 @@ describe('유료 모델 — 충전과 지갑', () => {
     assert.equal(record.amount, pack.price)
   })
 
-  it('첫 방문 지갑은 웰컴 코인 30개와 대여권 2장으로 시작한다', () => {
+  it('첫 방문 지갑은 웰컴 코인 4개와 대여권 2장으로 시작한다', () => {
     clearWallet()
     const fresh = loadWallet()
-    assert.equal(fresh.coins, 30)
+    assert.equal(fresh.coins, 4)
     assert.equal(fresh.tickets, 2)
     assert.equal(fresh.passUntil, null)
     assert.equal(fresh.history.length, 1)

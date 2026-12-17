@@ -161,7 +161,7 @@ function buildPrompt(body: ContinueBody): string {
   lines.push('')
   lines.push(`[이번 화의 씨앗] ${clamp(body.beat, 200) || '새 사건 하나가 관계를 흔든다'}`)
   lines.push(`[독자가 지금까지 끌어온 결] ${clamp(body.dominantTone, 4) || 'A'}`)
-  if (clamp(body.stage, 200)) lines.push(`[전체 흐름에서 지금 위치] ${clamp(body.stage, 200)}`)
+  if (clamp(body.stage, 420)) lines.push(`[전체 흐름에서 지금 위치] ${clamp(body.stage, 420)}`)
   lines.push('')
   lines.push('[규칙]')
   lines.push('1. 4~6문단, 700~1100자. 문단은 빈 줄로 나누고, 각 문단은 완결된 문장으로 씁니다.')

@@ -243,7 +243,7 @@ describe('화면 — 6화 작품도 7화부터 이어쓴다', () => {
       const text = section?.textContent ?? ''
       assert.ok(text.includes('장편 이어쓰기'), text.slice(0, 40))
       assert.ok(text.includes('7화'), '다음 화 7화')
-      assert.ok(text.includes('/ 100화'), '100화 목표')
+      assert.ok(text.includes('/ 200화'), '200화 목표')
     })
     cleanup()
   })

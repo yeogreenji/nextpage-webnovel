@@ -452,7 +452,9 @@ describe('장편 이어쓰기 — 다음 화를 계속 쓴다', () => {
     const state = emptySerial(novel.id, flow.scenes.length)
     const brief = buildContinueBrief({ novel, flow, session, state })
     assert.equal(brief.nextNo, flow.scenes.length + 1)
-    assert.equal(brief.target, 100)
+    assert.equal(brief.target, 200)
+    assert.match(brief.stage, /1부/)
+    assert.ok(brief.ledger.length >= flow.scenes.length)
     assert.ok(brief.cast.length >= 3)
     assert.ok(brief.memory.picks.length > 0)
     assert.ok(brief.beat.length > 4)
@@ -500,5 +502,30 @@ describe('장편 이어쓰기 — 다음 화를 계속 쓴다', () => {
     assert.equal(draft?.choices.length, 2)
     assert.equal(draft?.choices[0].tone, 'A')
     assert.equal(draft?.choices[1].tone, 'B')
+  })
+})
+
+describe('200화 줄거리 설계', () => {
+  it('모든 작품에 6부 설계가 있고, 정적 아크 다음 화부터 200화까지 빠짐없이 씨앗이 배정된다', async () => {
+    const { SEASON_PLANS, SEASON_TARGET, seasonPosition } = await import('../src/data/flows/longform/season-plans')
+    assert.equal(SEASON_TARGET, 200)
+    for (const item of ALL_FLOWS) {
+      const plan = SEASON_PLANS[item.novelId]
+      assert.ok(plan, `${item.novelId} 설계`)
+      assert.equal(plan.length, 6)
+      const base = item.scenes.length
+      const units = new Set<string>()
+      let lastPart = 0
+      for (let no = base + 1; no <= SEASON_TARGET; no += 1) {
+        const position = seasonPosition(item.novelId, base, no)
+        assert.ok(position, `${item.novelId} ${no}화`)
+        assert.ok(position.partNo >= lastPart, '부는 뒤로 가지 않는다')
+        assert.ok(no >= position.from && no <= position.to)
+        lastPart = position.partNo
+        units.add(position.beat)
+      }
+      assert.equal(units.size, 30, `${item.novelId} 씨앗 30개가 모두 쓰인다`)
+      assert.equal(seasonPosition(item.novelId, base, SEASON_TARGET)?.isFinale, true)
+    }
   })
 })

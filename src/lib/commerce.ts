@@ -88,7 +88,8 @@ export const WAIT_FREE_EPISODE_NO = 3
 /** 기다무 신청 뒤 무료로 열리는 시간 */
 export const WAIT_FREE_HOURS = 24
 
-export const WELCOME = { coins: 30, tickets: 2 } as const
+/** 첫 방문 선물 — 유료 4편 분량(대여권 2장 + 4코인). 장편 한 편을 통째로 무료로 주지 않습니다. */
+export const WELCOME = { coins: 4, tickets: 2 } as const
 
 /* ───────────────────────── 지갑 ───────────────────────── */
 

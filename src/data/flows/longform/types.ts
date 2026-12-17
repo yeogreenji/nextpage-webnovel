@@ -5,7 +5,7 @@ import { makeScenes } from '../kit'
 /**
  * 장편 아크 — 대표작 5편의 1부(1~6화) 뒤에 이어 붙는 2~4부.
  * 6화에서 끝나던 데모를 20화 이상의 장편으로 늘리고,
- * 그 끝에서AI·기기 안 이어쓰기(25화 → 100화)로 계속 이어집니다.
+ * 그 끝에서AI·기기 안 이어쓰기(25화 → 200화)로 계속 이어집니다.
  */
 export interface LongformArc {
   novelId: string

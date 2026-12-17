@@ -103,7 +103,7 @@ test('이 화에 없는 인물은 대화 상대로 열리지 않는다', async (
   expect(errors).toEqual([])
 })
 
-test('20화 장편 아크와 100화 이어쓰기가 화면에서 동작한다', async ({ page }) => {
+test('20화 장편 아크와 200화 이어쓰기가 화면에서 동작한다', async ({ page }) => {
   const errors = watchConsole(page)
   await page.goto('/#/novel/nv-office/play')
   await expect(page.locator('.play-intro-rules')).toContainText('22화')

@@ -17,6 +17,7 @@ import {
   saveSerial,
   serialTotal,
 } from '../lib/serial'
+import { seasonPosition } from '../data/flows/longform/season-plans'
 
 interface Props {
   novel: Novel
@@ -25,7 +26,7 @@ interface Props {
 }
 
 /**
- * ✍️ 장편 이어쓰기 — 정적 아크(20화 이상)가 끝난 뒤 100화까지 계속 씁니다.
+ * ✍️ 장편 이어쓰기 — 정적 아크(20화 이상)가 끝난 뒤 200화까지 계속 씁니다.
  * - 내 선택과 캐릭터 톡에서 소설에 넣은 대사를 누적 기억합니다.
  * - /api/continue (Gemini) 로 다음 화를 쓰고, 실패하면 기기 안 집필로 이어 갑니다.
  * - 쓴 화는 이 기기에 저장되어 새로고침해도 남습니다.
@@ -52,6 +53,7 @@ export function SerialWriter({ novel, flow, session }: Props) {
     () => buildContinueBrief({ novel, flow, session, state }),
     [novel, flow, session, state],
   )
+  const position = seasonPosition(novel.id, state.baseChapters, Math.min(nextNo, target), target)
   const memory = memorySummary(brief)
   const lastChapter = state.chapters[state.chapters.length - 1] ?? null
 
@@ -125,8 +127,13 @@ export function SerialWriter({ novel, flow, session }: Props) {
           <h2>장편 이어쓰기</h2>
           <p className="serial-sub">
             {base}화에서 끝나지 않습니다. 내 선택과 그 화의 인물들과 나눈 대화를
-            누적 기억해, 다음 화를 계속 씁니다. 100화까지 이어서 한 편의 장편으로 저장됩니다.
+            누적 기억해, 다음 화를 계속 씁니다. 200화까지 6부로 짜인 줄거리를 따라 한 편의 장편으로 이어집니다.
           </p>
+          {position && total < target && (
+            <p className="serial-sub" data-testid="serial-part">
+              지금 <b>{position.partNo}부 ‘{position.title}’</b> · {position.from}~{position.to}화
+            </p>
+          )}
         </div>
         <div className="serial-count" aria-label={`${total}화 / ${target}화`}>
           <b>{total}</b>
